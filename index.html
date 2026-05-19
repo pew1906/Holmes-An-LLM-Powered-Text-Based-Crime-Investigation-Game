@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Echoes of Guilt — A Murder Mystery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- Atmospheric layers -->
+  <div class="atm-fog"></div>
+  <div class="atm-scanlines"></div>
+  <div class="atm-vignette"></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN: MAIN MENU
+       ═══════════════════════════════════════════════════════ -->
+  <div id="screen-menu" class="screen active">
+    <div class="menu-container">
+
+      <div class="menu-deco-line"></div>
+      <div class="logo-eyebrow">◆ A MURDER MYSTERY ◆</div>
+
+      <h1 class="logo">
+        Echoes of Guilt
+        <span class="logo-subtitle">London, 1895</span>
+      </h1>
+
+      <div class="logo-ornament">✦</div>
+      <div class="menu-hr"></div>
+
+      <div class="menu-buttons">
+        <button class="btn-menu" onclick="Game.start()">
+          <span class="btn-icon">🕵</span> NEW INVESTIGATION
+        </button>
+        <button class="btn-menu" onclick="Game.howTo()">
+          <span class="btn-icon">📜</span> HOW TO PLAY
+        </button>
+      </div>
+
+      <div class="menu-footer">◆ SCOTLAND YARD ARCHIVES ◆ RESTRICTED ACCESS ◆</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN: GENERATING
+       ═══════════════════════════════════════════════════════ -->
+  <div id="screen-generating" class="screen">
+    <div style="text-align:center;">
+      <div class="generating-icon">⚙</div>
+      <h2 class="generating-title">Composing the Mystery</h2>
+      <div class="generating-subtitle">The fog rolls in over London...</div>
+      <div id="generation-log" class="generation-log"></div>
+      <div class="spinner-ring"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN: GAME
+       ═══════════════════════════════════════════════════════ -->
+  <div id="screen-game" class="screen">
+
+    <!-- Top bar -->
+    <div class="game-topbar">
+      <div class="game-title-small">ECHOES OF GUILT</div>
+      <div class="game-case-label" id="case-label">◆ CASE FILE ◆</div>
+      <div class="topbar-actions">
+        <button class="btn-topbar" onclick="Game.openCasefile()">📋 CASEFILE</button>
+        <button class="btn-topbar btn-indict" onclick="Game.openIndict()">⚖ INDICT</button>
+        <button class="btn-topbar" onclick="Game.goMenu()">✕ QUIT</button>
+      </div>
+    </div>
+
+    <div class="game-layout">
+
+      <!-- LEFT: Suspect roster -->
+      <div class="sidebar-left">
+        <div class="sidebar-title">◆ SUSPECTS</div>
+        <div id="suspect-roster" class="suspect-roster"></div>
+      </div>
+
+      <!-- CENTER: Interrogation -->
+      <div class="interrogation-center">
+
+        <!-- Active suspect bar -->
+        <div id="suspect-display" class="suspect-display hidden">
+          <div class="portrait-frame">
+            <div id="portrait-avatar" class="portrait-avatar"></div>
+          </div>
+          <div>
+            <div id="active-suspect-name" class="suspect-name-text"></div>
+            <div id="active-suspect-tags" class="suspect-tags"></div>
+          </div>
+        </div>
+
+        <!-- Dialogue -->
+        <div id="dialogue-area" class="dialogue-area">
+          <div class="dialogue-placeholder">
+            The case awaits.<br><br>
+            Select a suspect from the roster,<br>
+            then press them for the truth.
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-area">
+          <div class="input-wrapper">
+            <input type="text" id="question-input" class="question-input"
+              placeholder="Question your suspect, Detective..." disabled onkeydown="if(event.key==='Enter') Game.ask()">
+            <button class="btn-ask" id="btn-ask" onclick="Game.ask()" disabled>
+              PRESS ↵
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Case notes -->
+      <div class="sidebar-right">
+        <div class="sidebar-title">◆ CASE NOTES</div>
+        <div id="case-notes" class="case-notes">
+          <div class="note-placeholder">
+            Record your deductions here.<br>Every observation matters.
+          </div>
+        </div>
+        <button class="btn-add-note" onclick="Game.addNote()">+ RECORD OBSERVATION</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       OVERLAY: CASEFILE
+       ═══════════════════════════════════════════════════════ -->
+  <div id="overlay-casefile" class="overlay hidden">
+    <div class="casefile-panel">
+      <div class="casefile-header">
+        <div style="flex:1">
+          <h2 id="cf-title">THE CASE</h2>
+          <p id="cf-subtitle"
+            style="font-style:italic;color:var(--parch3);font-size:.88rem;margin-top:.2rem;font-family:var(--ff-body);">
+          </p>
+        </div>
+        <div class="casefile-stamp">CONFIDENTIAL</div>
+        <button class="btn-close" onclick="Game.closeOverlay('overlay-casefile')">✕</button>
+      </div>
+      <div id="cf-body" class="casefile-content"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       OVERLAY: INDICT
+       ═══════════════════════════════════════════════════════ -->
+  <div id="overlay-indict" class="overlay hidden">
+    <div class="indict-panel">
+      <div class="indict-header">
+        <div style="flex:1">
+          <h2>⚖ Make Your Accusation</h2>
+          <p>Name the guilty. One chance. No redemption.</p>
+        </div>
+        <button class="btn-close" onclick="Game.closeOverlay('overlay-indict')">✕</button>
+      </div>
+      <div id="indict-list" class="indict-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       OVERLAY: VERDICT
+       ═══════════════════════════════════════════════════════ -->
+  <div id="overlay-verdict" class="overlay hidden">
+    <div class="verdict-panel">
+      <div id="verdict-icon" class="verdict-icon"></div>
+      <h2 id="verdict-title" class="verdict-title"></h2>
+      <div id="verdict-culprit" class="verdict-culprit"></div>
+      <p id="verdict-message" class="verdict-message"></p>
+      <button class="btn-menu" onclick="Game.goMenu()" style="margin:0 auto;display:block;">
+        RETURN TO MENU
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       GAME SCRIPT
+       ═══════════════════════════════════════════════════════ -->
+  <script>
+    const Game = (() => {
+
+      /* ── State ─────────────────────────────────────────────── */
+      let G = null;   // game data
+      let active = null;   // active suspect index
+      let hist = {};     // conversation history per suspect
+      let notes = [];     // case notes
+
+      /* ── Helpers ───────────────────────────────────────────── */
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const delay = ms => new Promise(r => setTimeout(r, ms));
+
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => {
+          s.classList.remove('active');
+          s.style.display = 'none';
+        });
+        const el = $(id);
+        el.style.display = 'flex';
+        // Trigger reflow for transition
+        el.offsetHeight;
+        el.classList.add('active');
+      }
+
+      function log(msg) {
+        const el = $('generation-log');
+        el.innerHTML += `<div>▸ ${esc(msg)}</div>`;
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function closeOverlay(id) {
+        $(id).classList.add('hidden');
+      }
+
+      /* ── Navigation ────────────────────────────────────────── */
+      function goMenu() {
+        showScreen('screen-menu');
+        closeOverlay('overlay-casefile');
+        closeOverlay('overlay-indict');
+        closeOverlay('overlay-verdict');
+      }
+
+      /* ── Generate new game via Anthropic API ───────────────── */
+      async function start() {
+        showScreen('screen-generating');
+        $('generation-log').innerHTML = '';
+        log('Consulting the criminal archives...');
+
+        const prompt = `You are a Victorian murder mystery game master. Generate a unique murder mystery. Respond ONLY with valid JSON — no markdown, no backticks, no explanation before or after.
+
+JSON structure:
+{
+  "case_title": "evocative 4-6 word title",
+  "case_subtitle": "The [victim] at [location]",
+  "summary": "Three rich atmospheric paragraphs about the crime. First paragraph: the discovery of the body — vivid, cinematic detail about the scene, the lighting, the weather, the horror. Second paragraph: the circumstances — what event brought everyone together, the tensions in the air, the locked-room or impossible detail. Third paragraph: the atmosphere — the fog, the gaslights, the dark alleys, the sense of dread that hangs over everything. Each paragraph should be 3-4 sentences and separated by a newline. Make it immersive and literary.",
+  "victim": { "name": "Full Name", "description": "Two to three sentences about who they were, their reputation, their secrets, and why multiple people might want them dead" },
+  "location": "specific Victorian London address or venue with atmospheric detail",
+  "cause_of_death": "specific and slightly ironic method",
+  "culprit_index": 0,
+  "suspects": [
+    {
+      "name": "Full Name",
+      "emoji": "one representative emoji",
+      "role": "occupation or relation to victim",
+      "tags": ["Alibi: two sentence alibi with specific details", "Motive: their specific, detailed motivation explained in two sentences"],
+      "secret": "The complete hidden truth — precise, detailed, what they actually did or know. At least 3 sentences revealing their full involvement or knowledge.",
+      "personality": "3 adjectives: how they speak under interrogation pressure",
+      "is_culprit": true
+    },
+    {"name":"","emoji":"","role":"","tags":[],"secret":"","personality":"","is_culprit":false},
+    {"name":"","emoji":"","role":"","tags":[],"secret":"","personality":"","is_culprit":false},
+    {"name":"","emoji":"","role":"","tags":[],"secret":"","personality":"","is_culprit":false}
+  ]
+}
+
+Rules: culprit_index must equal the array index of the suspect with is_culprit:true. All 4 suspects must have real, plausible motives with detailed alibis and secrets. Only one is the killer. Build in genuine red herrings. Dark Victorian London atmosphere throughout. Every field must be fully populated with rich detail — no placeholder text.`;
+
+        try {
+          log('Weaving threads of deception...');
+
+          const res = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 4000,
+              messages: [{ role: 'user', content: prompt }]
+            })
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const data = await res.json();
+          const raw = data.content?.find(b => b.type === 'text')?.text || '';
+          const match = raw.match(/\{[\s\S]*\}/);
+          if (!match) throw new Error('No JSON found in response');
+
+          G = JSON.parse(match[0]);
+          if (!G.suspects || G.suspects.length < 2) throw new Error('Invalid case structure');
+
+          log(`Case assembled: "${G.case_title}"`);
+          log(`${G.suspects.length} suspects under suspicion...`);
+          log('Suspects briefed on their cover stories...');
+          await delay(700);
+          log('The investigation begins. Trust no one, Detective.');
+          await delay(400);
+
+          resetState();
+          buildGame();
+
+        } catch (err) {
+          log(`Error: ${err.message}. Loading backup case...`);
+          await delay(600);
+          fallback();
+        }
+      }
+
+      /* ── Fallback case ─────────────────────────────────────── */
+      function fallback() {
+        G = {
+          case_title: "The Whitechapel Inheritance",
+          case_subtitle: "Sir Edmund Crane at Crane Manor",
+          summary: "On the night of 14th November 1895, Sir Edmund Crane was discovered dead in his locked study at Crane Manor, Whitechapel — slumped across a ledger of accounts, a shattered brandy glass at his feet, and the unmistakable blue tinge of cyanide about his lips.\n\nThe household had assembled for the annual reading of Sir Edmund's will, scheduled for the following morning. Someone among his guests could not wait. The study door was locked from within; entry was gained only by breaking the window from the garden.\n\nScotland Yard found the lock undamaged and no exterior means of entry. The killer is one of four souls who dined at Sir Edmund's table that very evening.",
+          victim: {
+            name: "Sir Edmund Crane",
+            description: "A wealthy and despised financier whose estate was divided unevenly between estranged family and creditors"
+          },
+          location: "Crane Manor, Whitechapel, London",
+          cause_of_death: "Cyanide poisoning via brandy",
+          culprit_index: 2,
+          suspects: [
+            {
+              name: "Lady Beatrice Crane",
+              emoji: "🪟",
+              role: "Sir Edmund's estranged wife",
+              tags: ["Alibi: Entertaining guests in the parlour", "Motive: Disinherited in favour of a mistress"],
+              secret: "She had planned to poison him for months but her alibi is confirmed by three witnesses — she never left the parlour.",
+              personality: "brittle, imperious, theatrical",
+              is_culprit: false
+            },
+            {
+              name: "Rev. Augustus Fenn",
+              emoji: "⛪",
+              role: "Family chaplain and secret creditor",
+              tags: ["Alibi: Reading scripture in his room", "Motive: £4,000 unpaid debt"],
+              secret: "He had forged a promissory note and feared discovery, but spent the evening genuinely in prayer — a housemaid confirms she knocked on his door at ten o'clock and he answered.",
+              personality: "pious, evasive, trembling",
+              is_culprit: false
+            },
+            {
+              name: "Miss Clara Vane",
+              emoji: "🧪",
+              role: "Sir Edmund's private secretary",
+              tags: ["Alibi: Claimed to be writing letters", "Motive: Dismissed and blacklisted"],
+              secret: "She dissolved potassium cyanide — stolen from the photographic darkroom — into Sir Edmund's brandy decanter during the twenty minutes before dinner, then slipped a wire through the keyhole to turn the lock after closing the door.",
+              personality: "precise, controlled, dangerously calm",
+              is_culprit: true
+            },
+            {
+              name: "Mr. Dorian Ashby",
+              emoji: "🎲",
+              role: "Sir Edmund's nephew and sole heir",
+              tags: ["Alibi: Playing cards with the butler", "Motive: Inheritance contested in new will"],
+              secret: "He had bribed the solicitor to delay the new will, but his card game with the butler runs from nine to eleven — both confirm the alibi.",
+              personality: "nervous, boastful, transparent",
+              is_culprit: false
+            }
+          ]
+        };
+        resetState();
+        buildGame();
+      }
+
+      /* ── Reset state ───────────────────────────────────────── */
+      function resetState() {
+        active = null;
+        hist = {};
+        notes = [];
+      }
+
+      /* ── Build the game UI ─────────────────────────────────── */
+      function buildGame() {
+        $('case-label').textContent = G.case_title.toUpperCase();
+
+        // Populate suspect roster
+        const roster = $('suspect-roster');
+        roster.innerHTML = '';
+        G.suspects.forEach((s, i) => {
+          const card = document.createElement('div');
+          card.className = 'suspect-card';
+          card.id = `scard-${i}`;
+          card.innerHTML = `
+          <div class="suspect-card-name">${esc(s.emoji)} ${esc(s.name)}</div>
+          <div class="suspect-card-bio">${esc(s.role)}</div>
+        `;
+          card.onclick = () => selectSuspect(i);
+          roster.appendChild(card);
+        });
+
+        // Reset centre panel
+        $('dialogue-area').innerHTML = `
+        <div class="dialogue-placeholder">
+          The case awaits.<br><br>
+          Select a suspect from the roster,<br>
+          then press them for the truth.
+        </div>`;
+        $('suspect-display').classList.add('hidden');
+        $('question-input').disabled = true;
+        $('btn-ask').disabled = true;
+
+        // Reset notes
+        $('case-notes').innerHTML = `
+        <div class="note-placeholder">
+          Record your deductions here.<br>Every observation matters.
+        </div>`;
+
+        showScreen('screen-game');
+      }
+
+      /* ── Select a suspect ──────────────────────────────────── */
+      function selectSuspect(i) {
+        active = i;
+
+        // Highlight card
+        document.querySelectorAll('.suspect-card').forEach(c => c.classList.remove('active'));
+        $(`scard-${i}`).classList.add('active');
+
+        const s = G.suspects[i];
+
+        // Update portrait bar
+        $('suspect-display').classList.remove('hidden');
+        $('portrait-avatar').textContent = s.emoji;
+        $('active-suspect-name').textContent = s.name;
+        $('active-suspect-tags').innerHTML = s.tags
+          .map(t => `<span class="tag">${esc(t)}</span>`)
+          .join('');
+
+        // Render dialogue
+        const dlg = $('dialogue-area');
+        if (!hist[i]) {
+          hist[i] = [];
+          dlg.innerHTML = `
+          <div class="dialogue-entry">
+            <div class="dialogue-suspect">
+              <em>${esc(s.name)} settles into the chair across from you, their expression ${esc(s.personality)}. The gaslight throws long shadows across the room.</em>
+            </div>
+          </div>`;
+        } else {
+          renderHistory(i);
+        }
+
+        // Enable input
+        $('question-input').disabled = false;
+        $('btn-ask').disabled = false;
+        $('question-input').placeholder = `Question ${s.name}...`;
+        $('question-input').focus();
+      }
+
+      /* ── Render conversation history ───────────────────────── */
+      function renderHistory(i) {
+        const dlg = $('dialogue-area');
+        dlg.innerHTML = '';
+        hist[i].forEach(turn => {
+          const entry = document.createElement('div');
+          entry.className = 'dialogue-entry';
+          entry.innerHTML = `
+          <div class="dialogue-label">DETECTIVE</div>
+          <div class="dialogue-detective">${esc(turn.q)}</div>
+          <div class="dialogue-label" style="margin-top:.5rem">${esc(G.suspects[i].name).toUpperCase()}</div>
+          <div class="dialogue-suspect">${turn.a}</div>
+        `;
+          dlg.appendChild(entry);
+        });
+        dlg.scrollTop = dlg.scrollHeight;
+      }
+
+      /* ── Send a question ───────────────────────────────────── */
+      async function ask() {
+        if (active === null) return;
+
+        const input = $('question-input');
+        const q = input.value.trim();
+        if (!q) return;
+
+        input.value = '';
+        $('btn-ask').disabled = true;
+        input.disabled = true;
+
+        if (!hist[active]) hist[active] = [];
+
+        const s = G.suspects[active];
+        const dlg = $('dialogue-area');
+
+        // Append detective's question
+        const qEl = document.createElement('div');
+        qEl.className = 'dialogue-entry';
+        qEl.innerHTML = `
+        <div class="dialogue-label">DETECTIVE</div>
+        <div class="dialogue-detective">${esc(q)}</div>
+      `;
+        dlg.appendChild(qEl);
+
+        // Thinking indicator
+        const thinking = document.createElement('div');
+        thinking.className = 'thinking-dots';
+        thinking.innerHTML = '<span></span><span></span><span></span>';
+        dlg.appendChild(thinking);
+        dlg.scrollTop = dlg.scrollHeight;
+
+        // Build previous messages
+        const prevMsgs = hist[active].flatMap(turn => [
+          { role: 'user', content: turn.q },
+          { role: 'assistant', content: turn.a }
+        ]);
+
+        const system = `You are ${s.name}, a suspect being interrogated by a detective investigating the murder of ${G.victim.name} in Victorian London, 1895.
+
+CASE: ${G.case_title}
+VICTIM: ${G.victim.name} — ${G.victim.description}
+CAUSE OF DEATH: ${G.cause_of_death} at ${G.location}
+YOUR ROLE: ${s.role}
+YOUR PERSONALITY: ${s.personality}
+YOUR ALIBI: ${(s.tags.find(t => t.startsWith('Alibi')) || 'Alibi: unclear').replace('Alibi: ', '')}
+YOUR KNOWN MOTIVE: ${(s.tags.find(t => t.startsWith('Motive')) || 'Motive: unclear').replace('Motive: ', '')}
+YOUR HIDDEN TRUTH: ${s.secret}
+ARE YOU THE KILLER: ${s.is_culprit}
+
+INSTRUCTIONS:
+- Speak in period-appropriate Victorian English. Stay in character absolutely.
+- If INNOCENT: tell the truth on main facts, but guard embarrassing secrets fiercely. Become visibly defensive when pressed on anything sensitive.
+- If GUILTY: maintain a convincing, plausible lie. Sound cooperative on the surface. Under sustained pressure show tiny cracks — an over-explanation, a pause, a deflection. Never confess directly.
+- End every response with one brief italicised line of body language or expression using *asterisks* like: *She glances toward the window.*
+- Keep responses to 3-5 sentences plus the body language line. No more.`;
+
+        try {
+          const res = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 350,
+              system,
+              messages: [...prevMsgs, { role: 'user', content: q }]
+            })
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const answer = data.content?.find(b => b.type === 'text')?.text || '[No response]';
+
+          thinking.remove();
+
+          // Append suspect's answer
+          const aEl = document.createElement('div');
+          aEl.className = 'dialogue-entry';
+          const aId = `da-${Date.now()}`;
+          aEl.innerHTML = `
+          <div class="dialogue-label">${esc(s.name).toUpperCase()}</div>
+          <div class="dialogue-suspect" id="${aId}"></div>
+        `;
+          dlg.appendChild(aEl);
+          dlg.scrollTop = dlg.scrollHeight;
+
+          // Typewrite the response
+          await typewrite($(`${aId}`), answer, dlg);
+
+          hist[active].push({ q, a: answer });
+
+        } catch (err) {
+          thinking.remove();
+          const eEl = document.createElement('div');
+          eEl.className = 'dialogue-entry';
+          eEl.innerHTML = `<div class="dialogue-suspect"><em>An eerie silence falls. (${esc(err.message)})</em></div>`;
+          dlg.appendChild(eEl);
+        }
+
+        $('btn-ask').disabled = false;
+        input.disabled = false;
+        input.focus();
+      }
+
+      /* ── Typewriter effect ─────────────────────────────────── */
+      async function typewrite(el, text, scrollParent) {
+        el.innerHTML = '';
+
+        // Build cursor
+        const cursor = document.createElement('span');
+        cursor.className = 'typewriter-cursor';
+        el.appendChild(cursor);
+
+        let i = 0;
+        while (i < text.length) {
+          // Insert 2 chars at a time for smoothness
+          cursor.insertAdjacentText('beforebegin', text.slice(i, i + 2));
+          i += 2;
+          if (scrollParent) scrollParent.scrollTop = scrollParent.scrollHeight;
+          await delay(16);
+        }
+
+        cursor.remove();
+
+        // Now render with italic formatting for *body language*
+        el.innerHTML = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+      }
+
+      /* ── Case notes ────────────────────────────────────────── */
+      function addNote() {
+        const text = prompt('Record your observation:');
+        if (!text || !text.trim()) return;
+        notes.push(text.trim());
+        renderNotes();
+      }
+
+      function renderNotes() {
+        const el = $('case-notes');
+        if (notes.length === 0) {
+          el.innerHTML = `<div class="note-placeholder">Record your deductions here.<br>Every observation matters.</div>`;
+          return;
+        }
+        el.innerHTML = notes.map(n => `<div class="note-item">${esc(n)}</div>`).join('');
+      }
+
+      /* ── Casefile overlay ──────────────────────────────────── */
+      function openCasefile() {
+        if (!G) return;
+        $('cf-title').textContent = G.case_title;
+        $('cf-subtitle').textContent = G.case_subtitle;
+        $('cf-body').innerHTML = `
+        <h3>The Crime</h3>
+        ${G.summary.split('\n').filter(p => p.trim()).map(p => `<p>${esc(p)}</p>`).join('')}
+        <h3>The Victim</h3>
+        <p><strong style="color:var(--parchment)">${esc(G.victim.name)}</strong> — ${esc(G.victim.description)}</p>
+        <h3>Location</h3>
+        <p>${esc(G.location)}</p>
+        <h3>Cause of Death</h3>
+        <p>${esc(G.cause_of_death)}</p>
+        <h3>Persons of Interest</h3>
+        ${G.suspects.map(s => `<p>${esc(s.emoji)} <strong style="color:var(--parchment)">${esc(s.name)}</strong> — ${esc(s.role)}</p>`).join('')}
+      `;
+        $('overlay-casefile').classList.remove('hidden');
+      }
+
+      /* ── Indict overlay ────────────────────────────────────── */
+      function openIndict() {
+        if (!G) return;
+        $('indict-list').innerHTML = G.suspects.map((s, i) => `
+        <div class="indict-option" onclick="Game.accuse(${i})">
+          <div class="indict-avatar">${esc(s.emoji)}</div>
+          <div>
+            <div class="indict-name">${esc(s.name)}</div>
+            <div class="indict-bio">${esc(s.role)}</div>
+          </div>
+        </div>
+      `).join('');
+        $('overlay-indict').classList.remove('hidden');
+      }
+
+      /* ── Accusation / verdict ──────────────────────────────── */
+      function accuse(i) {
+        closeOverlay('overlay-indict');
+
+        const accused = G.suspects[i];
+        const culprit = G.suspects[G.culprit_index];
+        const correct = accused.is_culprit;
+
+        $('verdict-icon').textContent = correct ? '🔍' : '💀';
+
+        const title = $('verdict-title');
+        title.textContent = correct ? 'Case Solved.' : 'Wrong Accusation.';
+        title.className = `verdict-title ${correct ? 'win' : 'lose'}`;
+
+        $('verdict-culprit').textContent = correct
+          ? `THE GUILTY: ${culprit.name.toUpperCase()}`
+          : `THE TRUE KILLER: ${culprit.name.toUpperCase()}`;
+
+        $('verdict-message').textContent = correct
+          ? `Impeccable work, Detective. ${accused.name} is led away in irons. ${accused.secret} Scotland Yard is in your debt.`
+          : `A grave miscalculation. ${accused.name} is innocent. The true killer — ${culprit.name} — vanishes into the London fog, never to face justice. ${culprit.secret}`;
+
+        $('overlay-verdict').classList.remove('hidden');
+      }
+
+      /* ── How to play ───────────────────────────────────────── */
+      function howTo() {
+        $('cf-title').textContent = 'How to Play';
+        $('cf-subtitle').textContent = 'A Guide for the Consulting Detective';
+        $('cf-body').innerHTML = `
+        <h3>The Investigation</h3>
+        <p>A murder has been committed in Victorian London. Scotland Yard is baffled. You are the last hope for justice.</p>
+        <h3>Interrogation</h3>
+        <p>Select any suspect from the left panel. Type your question and press PRESS or hit Enter. Each suspect remembers your full conversation history — apply pressure carefully. Those with secrets will show cracks under sustained questioning.</p>
+        <h3>The Casefile</h3>
+        <p>Press CASEFILE at any time to review the full crime scene description, victim profile, location, cause of death, and all persons of interest.</p>
+        <h3>Case Notes</h3>
+        <p>Record your deductions using the right panel. Track contradictions, evasions, and suspicious pauses.</p>
+        <h3>The Accusation</h3>
+        <p>Press INDICT when you are absolutely certain of the killer's identity. You have one chance — accuse the wrong person and the real murderer walks free forever.</p>
+        <h3>Victory</h3>
+        <p>Name the true murderer to solve the case. Every new investigation generates a completely unique mystery.</p>
+      `;
+        $('overlay-casefile').classList.remove('hidden');
+      }
+
+      /* ── Public API ────────────────────────────────────────── */
+      return { start, goMenu, howTo, openCasefile, openIndict, accuse, addNote, ask, closeOverlay };
+
+    })();
+  </script>
+
+</body>
+
+</html>

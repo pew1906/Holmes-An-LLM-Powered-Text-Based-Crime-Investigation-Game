@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holmes — Detective Investigation</title>
+  <meta name="description" content="A text-based AI detective mystery game. Interrogate suspects, gather clues, and solve the case." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <!-- ─── Ambient Particles ─────────────────────────────── -->
+  <div id="particles"></div>
+
+  <!-- ─── Audio ────────────────────────────────────────── -->
+  <audio id="music-ambient" loop preload="none">
+    <!-- No audio file bundled — browser TTS is used instead -->
+  </audio>
+  <audio id="sfx-click"  preload="auto"></audio>
+  <audio id="sfx-reveal" preload="auto"></audio>
+  <audio id="sfx-type"   preload="auto"></audio>
+  <audio id="sfx-win"    preload="auto"></audio>
+  <audio id="sfx-lose"   preload="auto"></audio>
+
+  <!-- ══════════════════════════════════════════════════════
+       SCREEN: Main Menu
+  ══════════════════════════════════════════════════════ -->
+  <div id="screen-menu" class="screen active">
+    <div class="menu-container">
+      <div class="menu-logo">
+        <div class="logo-icon">🔍</div>
+        <h1 class="logo-title">HOLMES</h1>
+        <p class="logo-subtitle">An AI Murder Mystery</p>
+      </div>
+
+      <div class="theme-input-container" style="margin: 1.5rem 0;">
+        <input type="text" id="theme-input" class="question-input" style="width: 80%; text-align: center; margin: 0 auto; display: block;" placeholder="Enter custom theme (e.g. Cyberpunk, 1920s Mafia)..." />
+      </div>
+
+      <nav class="menu-nav">
+        <button class="btn btn-primary" id="btn-new-game" onclick="UI.showNewGame()">
+          ⚡ New Investigation
+        </button>
+        <button class="btn btn-secondary" id="btn-load-game" onclick="UI.showLoadGame()">
+          📂 Load Case File
+        </button>
+      </nav>
+
+      <p class="menu-tagline">Four suspects. One killer. Can you find the truth?</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SCREEN: Generating / Loading
+  ══════════════════════════════════════════════════════ -->
+  <div id="screen-generating" class="screen">
+    <div class="generating-container">
+      <div class="generating-icon">⚙️</div>
+      <h2 class="generating-title">Assembling the Case…</h2>
+      <p class="generating-sub">The AI is crafting your mystery. Please wait.</p>
+      <div id="generation-log" class="generation-log"></div>
+      <div class="spinner"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SCREEN: Load Save
+  ══════════════════════════════════════════════════════ -->
+  <div id="screen-load" class="screen">
+    <div class="load-container">
+      <h2 class="screen-title">📂 Saved Cases</h2>
+      <div id="saves-list" class="saves-list">
+        <div class="loading-text">Loading saves…</div>
+      </div>
+      <button class="btn btn-secondary" id="btn-back-load" onclick="UI.showMenu()">← Back</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SCREEN: Game
+  ══════════════════════════════════════════════════════ -->
+  <div id="screen-game" class="screen">
+
+    <!-- Top Bar -->
+    <header class="game-header">
+      <span class="header-logo">🔍 HOLMES</span>
+      <div class="header-actions">
+        <button class="btn btn-tool" id="btn-casefile" onclick="UI.toggleCaseFile()" title="Case File">📋 Case File</button>
+        <button class="btn btn-tool" id="btn-notes"    onclick="UI.addNote()"        title="Add Note">📝 Notes</button>
+        <button class="btn btn-tool" id="btn-indict"   onclick="UI.showIndict()"     title="Make Accusation">⚖️ Indict</button>
+        <button class="btn btn-tool btn-danger" id="btn-menu" onclick="UI.showMenu()" title="Main Menu">✕ Menu</button>
+      </div>
+    </header>
+
+    <div class="game-body">
+
+      <!-- Left: Suspect Roster -->
+      <aside class="sidebar">
+        <h3 class="sidebar-title">Suspects</h3>
+        <div id="suspect-roster" class="suspect-roster">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
+
+      <!-- Center: Interrogation Area -->
+      <main class="interrogation-area">
+
+        <!-- Suspect Display (hidden until selected) -->
+        <div id="suspect-display" class="suspect-display hidden">
+          <div class="portrait">
+            <div id="portrait-avatar" class="portrait-avatar">🕵️</div>
+            <div class="portrait-info">
+              <div id="active-suspect-name" class="active-suspect-name">—</div>
+              <div id="active-suspect-tags" class="active-suspect-tags"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dialogue -->
+        <div id="dialogue-area" class="dialogue-area">
+          <div id="dialogue-content" class="dialogue-content">
+            <!-- Messages appended by JS -->
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-bar">
+          <input
+            id="question-input"
+            class="question-input"
+            type="text"
+            placeholder="Select a suspect to begin interrogation…"
+            disabled
+            onkeydown="if(event.key==='Enter') UI.askQuestion()"
+          />
+          <button class="btn btn-primary btn-ask" onclick="UI.askQuestion()" disabled>Ask</button>
+        </div>
+      </main>
+
+      <!-- Right: Case Notes -->
+      <aside class="notes-panel">
+        <h3 class="sidebar-title">Case Notes</h3>
+        <div id="case-notes" class="case-notes">
+          <div class="note-placeholder">Click "Notes" to add observations…</div>
+        </div>
+      </aside>
+
+    </div><!-- .game-body -->
+  </div><!-- #screen-game -->
+
+
+  <!-- ══════════════════════════════════════════════════════
+       OVERLAY: Case File
+  ══════════════════════════════════════════════════════ -->
+  <div id="overlay-casefile" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2>📋 Case File</h2>
+        <button class="btn btn-tool" onclick="UI.closeCaseFile()">✕ Close</button>
+      </div>
+      <div id="casefile-content" class="casefile-content">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       OVERLAY: Indict
+  ══════════════════════════════════════════════════════ -->
+  <div id="overlay-indict" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2>⚖️ Make Your Accusation</h2>
+        <button class="btn btn-tool" onclick="UI.hideIndict()">✕ Cancel</button>
+      </div>
+      <p class="overlay-sub">Choose carefully. You only get one shot.</p>
+      <div id="indict-list" class="indict-list">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       OVERLAY: Verdict
+  ══════════════════════════════════════════════════════ -->
+  <div id="overlay-verdict" class="overlay hidden">
+    <div class="overlay-panel overlay-verdict-panel">
+      <div id="verdict-icon" class="verdict-icon">🏆</div>
+      <div id="verdict-title" class="verdict-title win">CASE SOLVED</div>
+      <p id="verdict-message" class="verdict-message"></p>
+      <button class="btn btn-primary" onclick="UI.showMenu()">Return to Menu</button>
+    </div>
+  </div>
+
+
+  <script src="{{ url_for('static', filename='game.js') }}"></script>
+</body>
+</html>
